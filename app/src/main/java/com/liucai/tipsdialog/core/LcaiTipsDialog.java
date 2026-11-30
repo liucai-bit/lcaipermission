@@ -12,6 +12,8 @@ import android.text.style.ClickableSpan;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.ImageView;
@@ -21,6 +23,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.liucai.core.apputils.GlobalAppUtil;
 import com.liucai.core.exception.LcaiHttpException;
 import com.liucai.core.util.text.TextUtils;
 import com.liucai.image.ImageUtils;
@@ -40,12 +43,12 @@ import java.util.List;
  */
 public class LcaiTipsDialog extends Dialog {
     private View mContentView;
-    private LinearLayout defaultRoot,richTextRoot,listRoot;
+    private LinearLayout defaultRoot, richTextRoot, listRoot;
     private TextView tvTitle, tvContent, tvCancel, tvConfirm;
     private ImageView ivImage, ivClose;
     private TextView tvRichTitle;
     private LcaiBridgeWebview wbContent;
-    private TextView tvListTitle,tvListCancel, tvListComfirm;
+    private TextView tvListTitle, tvListCancel, tvListComfirm;
     private RecyclerView mList;
 
     public LcaiTipsDialogBuilder builder;
@@ -99,7 +102,7 @@ public class LcaiTipsDialog extends Dialog {
             if (builder.dialogInterface == null) {
                 throw new LcaiHttpException("使用LcaiTipsMode.CUSTOM_MODE模式，需要先实现OnTipsDialogInterface.onBindView");
             }
-            builder.dialogInterface.onBindView(mContentView,builder);
+            builder.dialogInterface.onBindView(mContentView, builder);
         }
     }
 
@@ -153,6 +156,20 @@ public class LcaiTipsDialog extends Dialog {
         richTextRoot = findViewById(R.id.lcai_tips_dialog_richtext_l1);
         tvRichTitle = findViewById(R.id.lcai_tips_dialog_richtext_t1);
         wbContent = findViewById(R.id.lcai_tips_dialog_richtext_w1);
+        int screenHeight = GlobalAppUtil.getScreenHeight();
+        int maxHeight = (int) (screenHeight * 0.6);
+        wbContent.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                int currentHeight = wbContent.getHeight();
+                if (currentHeight > maxHeight) {
+                    wbContent.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                    ViewGroup.LayoutParams layoutParams = wbContent.getLayoutParams();
+                    layoutParams.height = maxHeight;
+                    wbContent.setLayoutParams(layoutParams);
+                }
+            }
+        });
         ivClose = findViewById(R.id.lcai_tips_dialog_richtext_m1);
         if (builder.popupBg != null) richTextRoot.setBackground(builder.popupBg);
         if (!TextUtils.isEmpty(builder.title)) {
@@ -192,7 +209,7 @@ public class LcaiTipsDialog extends Dialog {
             if (builder.vertical) {
                 mList.setLayoutManager(builder.adapter.getLineManager());
             } else {
-                mList.setLayoutManager(builder.adapter.getGridManager(builder.listCloumns>0 ? builder.listCloumns : 0));
+                mList.setLayoutManager(builder.adapter.getGridManager(builder.listCloumns > 0 ? builder.listCloumns : 0));
             }
             mList.setAdapter(builder.adapter);
         }
@@ -206,7 +223,8 @@ public class LcaiTipsDialog extends Dialog {
 
         setupButton(tvListComfirm, builder.confirmText, builder.confirmColor, builder.confirmSize, builder.confirmBg,
                 v -> {
-                    if (builder.dialogInterface != null) builder.dialogInterface.onConfirmListener();
+                    if (builder.dialogInterface != null)
+                        builder.dialogInterface.onConfirmListener();
                     dismiss();
                     builder.release();
                 });
@@ -221,6 +239,7 @@ public class LcaiTipsDialog extends Dialog {
             tvContent.setGravity(builder.contentGravity);
         }
     }
+
     private void handleClickableContent() {
         List<SegDisplayModule> list = builder.moduleList;
         if (list != null && !list.isEmpty()) {
